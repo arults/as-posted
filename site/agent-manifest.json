@@ -1,0 +1,110 @@
+{
+  "brand": "As Posted",
+  "networks": [
+    {
+      "name": "counter",
+      "front_man": "counter_desk",
+      "hocon": "./counter.network.json",
+      "description": "The Loft Hire counter. Answers only with exact lines from the published counter board.",
+      "topics": [
+        "hours",
+        "open",
+        "closed",
+        "weekday",
+        "weekdays",
+        "saturday",
+        "price",
+        "pass",
+        "chalk",
+        "tape",
+        "guidebook",
+        "counter"
+      ],
+      "sample_queries": [
+        "Are you open Saturday?",
+        "Are you open Sunday?",
+        "How much is a day pass?",
+        "What is on the counter today?"
+      ]
+    },
+    {
+      "name": "hire",
+      "front_man": "hire_desk",
+      "hocon": "./hire.network.json",
+      "description": "The Loft Hire hire desk. Answers only with exact lines from the published hire board.",
+      "topics": [
+        "hire",
+        "rental",
+        "rent",
+        "size",
+        "harness",
+        "rope",
+        "shoes",
+        "helmet",
+        "belay"
+      ],
+      "sample_queries": [
+        "Do you have a size 42 harness?",
+        "Do you have a size 39 harness?",
+        "Is a 60 m rope on the hire board?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "kind": "local-board-reader",
+    "base_url": "",
+    "mock": false,
+    "byok_router": "https://openrouter.ai/api/v1",
+    "note": "Default inference is a key-free board reader on this origin. A visitor may optionally bring an OpenAI-compatible key. The runtime still only returns an exact posted line or Not posted."
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "This first slice publishes both desks on one origin. The Counter still asks before it loads the Hire network. Cross-origin peers are not enabled on the live site tonight."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "counter",
+    "front_man": "counter_desk",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#f0c36a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "counter",
+        "front_man": "counter_desk",
+        "aliases": ["counter", "counter_desk"],
+        "url": "counter"
+      },
+      {
+        "network": "hire",
+        "front_man": "hire_desk",
+        "aliases": ["hire", "hire_desk"],
+        "url": "hire"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./runtime/site-actions.js",
+    "agentTools": ["read_board"]
+  }
+}

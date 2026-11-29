@@ -1,0 +1,4 @@
+node_modules
+tmp-record
+.vercel
+.DS_Store

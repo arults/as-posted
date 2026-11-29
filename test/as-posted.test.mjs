@@ -1,0 +1,306 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { test } from "node:test";
+
+import {
+  CANT_SEE,
+  NOT_POSTED,
+  citeBoard,
+  classifyDesk,
+  pickLine,
+  requiredKeys,
+} from "../src/board.mjs";
+import {
+  parseLinks,
+  parseManifest,
+  parsePeerNetworkUrl,
+  resolveNamedPeer,
+  validateNetworkDefinition,
+} from "../src/manifest.mjs";
+import { createRuntime } from "../src/runtime.mjs";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const site = path.join(root, "site");
+
+async function readSite(rel) {
+  return JSON.parse(await readFile(path.join(site, rel), "utf8"));
+}
+
+function fileFetch(siteBase = "https://asposted.example/") {
+  return async (url) => {
+    const href = String(url);
+    const base = siteBase.endsWith("/") ? siteBase : `${siteBase}/`;
+    if (!href.startsWith(base)) {
+      return new Response("not on this origin", { status: 403, headers: { "content-type": "text/plain" } });
+    }
+    const rel = decodeURIComponent(href.slice(base.length).split("?")[0]);
+    try {
+      const body = await readFile(path.join(site, rel));
+      return new Response(body, {
+        status: 200,
+        headers: {
+          "content-type": rel.endsWith(".json") ? "application/json" : "text/plain",
+          "access-control-allow-origin": "*",
+        },
+      });
+    } catch {
+      return new Response("missing", { status: 404 });
+    }
+  };
+}
+
+function runtime(opts = {}) {
+  return createRuntime({
+    siteBase: "https://asposted.example/",
+    fetchImpl: fileFetch("https://asposted.example/"),
+    ...opts,
+  });
+}
+
+const counterBoard = await readSite("boards/counter.json");
+const hireBoard = await readSite("boards/hire.json");
+
+test("cite gate allows an exact board line", () => {
+  const cited = citeBoard("Saturday we are open 10-16.", counterBoard);
+  assert.equal(cited.ok, true);
+  assert.equal(cited.result, "Saturday we are open 10-16.");
+});
+
+test("cite gate refuses a paraphrase", () => {
+  const cited = citeBoard("We are open on Saturday until 4.", counterBoard);
+  assert.equal(cited.ok, false);
+  assert.equal(cited.result, NOT_POSTED);
+});
+
+test("cite gate refuses an invented sentence", () => {
+  const cited = citeBoard("Sunday we are open 10-16.", counterBoard);
+  assert.equal(cited.ok, false);
+  assert.equal(cited.result, NOT_POSTED);
+});
+
+test("cite gate allows the fixed Not posted refusal", () => {
+  const cited = citeBoard("Not posted.", counterBoard);
+  assert.equal(cited.ok, false);
+  assert.equal(cited.result, NOT_POSTED);
+});
+
+test("matcher returns the Saturday line", () => {
+  const picked = pickLine("Are you open Saturday?", counterBoard);
+  assert.equal(picked.ok, true);
+  assert.equal(picked.result, "Saturday we are open 10-16.");
+});
+
+test("matcher returns Not posted for Sunday", () => {
+  assert.deepEqual(requiredKeys("Are you open Sunday?"), ["sunday"]);
+  const picked = pickLine("Are you open Sunday?", counterBoard);
+  assert.equal(picked.ok, false);
+  assert.equal(picked.result, NOT_POSTED);
+});
+
+test("matcher finds size 42 on the hire board", () => {
+  const picked = pickLine("Do you have a size 42 harness?", hireBoard);
+  assert.equal(picked.ok, true);
+  assert.equal(picked.result, "Size 42 sit harness is on the hire board.");
+});
+
+test("matcher returns Not posted for a size that is not listed", () => {
+  const picked = pickLine("Do you have a size 39 harness?", hireBoard);
+  assert.equal(picked.ok, false);
+  assert.equal(picked.result, NOT_POSTED);
+});
+
+test("classifier sends hours to the counter and a harness to hire", () => {
+  const desks = [counterBoard, { desk: "hire", topics: hireBoard.topics, lines: [] }];
+  assert.equal(classifyDesk("Are you open Saturday?", desks).desk, "counter");
+  assert.equal(classifyDesk("Do you have a size 42 harness?", desks).desk, "hire");
+});
+
+test("published manifest lists two networks with front_man and hocon", async () => {
+  const parsed = parseManifest(await readSite("agent-manifest.json"));
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.networks.length, 2);
+  assert.deepEqual(
+    parsed.networks.map((n) => n.name),
+    ["counter", "hire"]
+  );
+  for (const entry of parsed.networks) {
+    assert.ok(entry.front_man);
+    assert.ok(entry.hocon.endsWith(".network.json"));
+  }
+});
+
+test("resolved networks validate against their front agents", async () => {
+  const manifest = parseManifest(await readSite("agent-manifest.json"));
+  for (const entry of manifest.networks) {
+    const definition = await readSite(entry.hocon.replace("./", ""));
+    const checked = validateNetworkDefinition(definition, entry.front_man);
+    assert.equal(checked.ok, true, checked.error);
+  }
+});
+
+test("an invalid network is rejected before any answer", () => {
+  const missingFront = validateNetworkDefinition(
+    { metadata: { description: "Broken" }, tools: [{ name: "other", function: { description: "x" } }] },
+    "front"
+  );
+  assert.equal(missingFront.ok, false);
+  const duplicate = validateNetworkDefinition(
+    {
+      metadata: { description: "Broken" },
+      tools: [
+        { name: "front", function: { description: "x" } },
+        { name: "front", function: { description: "y" } },
+      ],
+    },
+    "front"
+  );
+  assert.equal(duplicate.ok, false);
+});
+
+test("peer URLs use the last path component as the exact network name", () => {
+  const parsed = parsePeerNetworkUrl("https://asposted.example/hire");
+  assert.equal(parsed.ok, true);
+  assert.equal(parsed.name, "hire");
+  assert.equal(parsed.siteBase, "https://asposted.example/");
+});
+
+test("links.json maps the counter's hire reference", async () => {
+  const links = parseLinks(await readSite("links.json"));
+  assert.equal(resolveNamedPeer(links, "counter", "hire"), "/hire");
+});
+
+test("the counter answers Saturday from its own board, with no peer hop", async () => {
+  const outcome = await runtime().ask({
+    question: "Are you open Saturday?",
+    networkName: "counter",
+    onConsentNeeded: async () => {
+      throw new Error("should not ask to load a peer");
+    },
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.result, "Saturday we are open 10-16.");
+  assert.equal(outcome.desk, "counter");
+  assert.deepEqual(outcome.hops, []);
+});
+
+test("Sunday is Not posted and does not load the hire desk", async () => {
+  const outcome = await runtime().ask({
+    question: "Are you open Sunday?",
+    networkName: "counter",
+    onConsentNeeded: async () => {
+      throw new Error("Sunday is a counter question and must not load hire");
+    },
+  });
+  assert.equal(outcome.ok, false);
+  assert.equal(outcome.result, NOT_POSTED);
+  assert.deepEqual(outcome.hops, []);
+});
+
+test("a harness question asks for consent before using the hire board", async () => {
+  const outcome = await runtime().ask({
+    question: "Do you have a size 42 harness?",
+    networkName: "counter",
+    onConsentNeeded: async () => ({ approved: false }),
+  });
+  assert.equal(outcome.result, CANT_SEE);
+  assert.equal(outcome.reason, "consent-denied");
+  assert.equal(outcome.needed, "hire");
+});
+
+test("after consent, the hire line is returned and still exact", async () => {
+  const outcome = await runtime().ask({
+    question: "Do you have a size 42 harness?",
+    networkName: "counter",
+    onConsentNeeded: async (request) => {
+      assert.equal(request.network, "hire");
+      return { approved: true, network: "hire", origin: "https://asposted.example" };
+    },
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.result, "Size 42 sit harness is on the hire board.");
+  assert.equal(outcome.desk, "hire");
+  assert.deepEqual(outcome.hops, ["hire"]);
+});
+
+test("peer load fails closed when the requested name is not published", async () => {
+  const result = await runtime().loadPeer({
+    peerUrl: "https://asposted.example/warehouse",
+    consent: { approved: true, network: "warehouse" },
+    callerOrigin: "https://asposted.example",
+    allowedPeers: [],
+    peerPolicy: { mode: "closed", deny_origins: [] },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "no-exact-name");
+});
+
+test("a closed peer policy refuses a different origin even with consent", async () => {
+  const result = await runtime().loadPeer({
+    peerUrl: "https://other.example/hire",
+    consent: { approved: true, network: "hire", origin: "https://other.example" },
+    callerOrigin: "https://asposted.example",
+    allowedPeers: [],
+    peerPolicy: { mode: "closed", deny_origins: [] },
+  });
+  assert.equal(result.ok, false);
+  assert.equal(result.reason, "origin-denied");
+});
+
+test("peer artifact fetches do not carry the visitor key", async () => {
+  const seen = [];
+  const inner = fileFetch("https://asposted.example/");
+  const fetchImpl = async (url, init = {}) => {
+    seen.push({ url: String(url), headers: init.headers || {} });
+    return inner(url, init);
+  };
+  const rt = createRuntime({ siteBase: "https://asposted.example/", fetchImpl });
+  const result = await rt.loadPeer({
+    peerUrl: "https://asposted.example/hire",
+    consent: { approved: true, network: "hire", origin: "https://asposted.example" },
+    callerOrigin: "https://asposted.example",
+    allowedPeers: [],
+    peerPolicy: { mode: "closed" },
+    keyHeaders: { Authorization: "Bearer secret-visitor-key" },
+  });
+  assert.equal(result.ok, true);
+  assert.ok(seen.length > 0);
+  for (const call of seen) {
+    const headers = call.headers;
+    const values = Object.values(headers).join(" ");
+    assert.equal("Authorization" in headers || "authorization" in headers, false);
+    assert.equal(values.includes("secret-visitor-key"), false);
+  }
+});
+
+test("standing at the hire desk answers a rope question without extra consent", async () => {
+  const outcome = await runtime().ask({
+    question: "Is a 60 m rope on the hire board?",
+    networkName: "hire",
+    onConsentNeeded: async () => {
+      throw new Error("already at the hire desk");
+    },
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.result, "A 60 m rope is on the hire board.");
+});
+
+test("execution limits fail closed", async () => {
+  const outcome = await runtime({ limits: { maxInvocations: 0 } }).ask({
+    question: "Are you open Saturday?",
+    networkName: "counter",
+  });
+  // invocations starts at 1 and then exceeds 0
+  assert.equal(outcome.ok, false);
+  assert.equal(outcome.result, NOT_POSTED);
+  assert.match(outcome.error || "", /too many steps/);
+});
+
+test("site files are reachable as local URLs for the static bundle", async () => {
+  const manifestUrl = pathToFileURL(path.join(site, "agent-manifest.json")).href;
+  assert.match(manifestUrl, /agent-manifest\.json$/);
+  const manifest = await readSite("agent-manifest.json");
+  assert.equal(manifest.deployment.self_contained_runtime, true);
+  assert.equal(manifest.llm_router.kind, "local-board-reader");
+});

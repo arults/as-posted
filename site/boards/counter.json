@@ -1,0 +1,25 @@
+{
+  "desk": "counter",
+  "title": "Loft Hire — Counter",
+  "updated": "2026-11-30",
+  "topics": [
+    "hours",
+    "open",
+    "closed",
+    "weekday",
+    "weekdays",
+    "saturday",
+    "price",
+    "pass",
+    "chalk",
+    "tape",
+    "guidebook",
+    "counter"
+  ],
+  "lines": [
+    "Weekdays we are open 10-18.",
+    "Saturday we are open 10-16.",
+    "Chalk, tape, and guidebooks are on the counter today.",
+    "A day pass is $18."
+  ]
+}

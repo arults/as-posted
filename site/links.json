@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "networks": {
+    "counter": {
+      "hire": "/hire"
+    },
+    "hire": {}
+  }
+}

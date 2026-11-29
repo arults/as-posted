@@ -1,0 +1,25 @@
+{
+  "metadata": {
+    "description": "Loft Hire hire desk. Answers only with an exact line from the published hire board, or Not posted."
+  },
+  "tools": [
+    {
+      "name": "hire_desk",
+      "function": {
+        "description": "Answers from the Loft Hire hire board.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The visitor's question in plain language."
+            }
+          },
+          "required": ["request"]
+        }
+      },
+      "instructions": "You speak for the Loft Hire hire desk. You may only answer with an exact line from the published hire board, or say Not posted. Never invent a size, a rope, or any other sentence that is not on the board.",
+      "tools": ["read_board"]
+    }
+  ]
+}
