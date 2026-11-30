@@ -91,4 +91,22 @@ A preview URL, if one was created without promoting production, is recorded at t
 
 ## Preview
 
-Not created yet. Production was not redeployed.
+https://asposted-8so989hib-eden-0d67.vercel.app/
+
+This is a preview deployment of the site files on this branch. It was not promoted. `target` is empty and it has no production alias, so https://asposted.vercel.app/ is unchanged. The preview is marked `noindex`.
+
+Checked on that URL: the Counter board is on the page, Saturday reads "10am–4pm", Sunday is Not posted with no line marked, the hire consent says "Load the Hire desk network? It may only say a line from its board.", size 42 is posted, and size 39 is Not posted.
+
+| Artifact | Preview |
+|---|---|
+| Page | https://asposted-8so989hib-eden-0d67.vercel.app/ |
+| Counter board | https://asposted-8so989hib-eden-0d67.vercel.app/boards/counter.json |
+| Hire board | https://asposted-8so989hib-eden-0d67.vercel.app/boards/hire.json |
+| Manifest | https://asposted-8so989hib-eden-0d67.vercel.app/agent-manifest.json |
+| Counter network | https://asposted-8so989hib-eden-0d67.vercel.app/counter.network.json |
+| Hire network | https://asposted-8so989hib-eden-0d67.vercel.app/hire.network.json |
+| Peer map | https://asposted-8so989hib-eden-0d67.vercel.app/links.json |
+| Runtime | https://asposted-8so989hib-eden-0d67.vercel.app/runtime/runtime.mjs |
+| Silent demo | https://asposted-8so989hib-eden-0d67.vercel.app/demo.mp4 |
+
+Deployment id: `dpl_G3r4pi5uLkB1GJmeVmQyZV7LR12b`.
