@@ -122,10 +122,10 @@ function requestConsent(request) {
   return new Promise((resolve) => {
     pendingConsent = { request, resolve };
     const name = request.network === "hire" ? "Hire desk" : request.network;
-    consentText.textContent = `Load the ${name}'s published network and answer only from that board?`;
+    consentText.textContent = `Load the ${name} network? It may only say a line from its board.`;
     document.getElementById("consent-yes").textContent =
       request.network === "hire" ? "Load hire desk" : `Load ${request.network}`;
-    show("Ask the desk.", "This desk can't answer that from its own board.", "idle", null);
+    show(`Load the ${name}?`, "It may only say a line from its board.", "idle", null);
     consentBox.hidden = false;
   });
 }

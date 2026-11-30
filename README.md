@@ -33,7 +33,7 @@ Honesty about this slice: both desks are on one origin. Cross-origin peer load i
 npm test
 ```
 
-25 tests, including the cite gate, Sunday as Not posted, hire-desk consent, exact-name peer resolution, and that visitor keys are not sent to a peer fetch.
+25 tests, including the cite gate, Sunday as Not posted, hire-desk consent, exact-name peer resolution, and that visitor keys are not sent to a peer fetch. GitHub Actions runs the same command on pull requests and on pushes to `main`.
 
 ## License
 

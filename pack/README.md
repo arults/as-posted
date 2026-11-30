@@ -1,0 +1,94 @@
+# As Posted — submission pack
+
+**Not filed. Do not submit this.**
+
+This folder is a draft for a later Open Agentic Web Challenge filing. Nothing here has been sent to Devpost. Do not file, edit, or submit an entry from this pack.
+
+## Hard blocker
+
+The official rules require a public YouTube video of the entrant explaining the project. That video has not been made. It has to be the entrant, not an AI-generated or scripted stand-in. This pack does not include an explanation video, a script, or a shot list for one. Filing is blocked until that recording exists.
+
+The clip in `site/demo.mp4` is a silent product-use recording. It is not the official explanation video.
+
+## What a stranger should see
+
+As Posted is a sample shop desk (Loft Hire), not a live hire counter. If a sentence is not on that desk's published board, the desk says **Not posted.** The default reader uses no API key. A visitor may optionally bring their own model; the cite gate still refuses any sentence that is not on the board. There is no live inventory.
+
+On the page:
+
+1. The Counter board is visible before anyone asks.
+2. "Open Saturday?" answers in one line: "Saturday we are open 10am–4pm." That line is marked on the board. Weekdays are the same posted hours, written as 10am–6pm.
+3. "Open Sunday?" answers **Not posted.** No board line is marked. Sunday is not on the board.
+4. "Size 42 harness?" asks before it loads the Hire desk network: "Load the Hire desk network? It may only say a line from its board."
+5. After load, the hire board is shown and "Size 42 sit harness is on the hire board." is marked.
+6. "Size 39 harness?" answers **Not posted.** The hire board lists sizes 40 and 42, not 39.
+
+## Silent product demo
+
+| | |
+|---|---|
+| File | `site/demo.mp4` |
+| Length | 19.7 seconds |
+| Picture | 1280×800, H.264, no audio, no title cards |
+| What it shows | The path above, with the consent question held long enough to read |
+
+Production `https://asposted.vercel.app/demo.mp4` is still the older clip until this pull request is merged. Do not describe the production clip as this one.
+
+## Screenshots
+
+Taken from this branch, desktop 1280×800 unless noted.
+
+| File | What it shows |
+|---|---|
+| `screenshots/01-counter-board.png` | Counter board before a question |
+| `screenshots/02-saturday.png` | Saturday hours on one line, line marked |
+| `screenshots/03-sunday.png` | Not posted, no line marked |
+| `screenshots/04-consent.png` | Hire-desk consent, counter board still visible |
+| `screenshots/05-size-42.png` | Size 42 posted on the hire board |
+| `screenshots/06-size-39.png` | Size 39 not posted; 40 and 42 remain |
+| `screenshots/07-declined.png` | "Don't load" stays on the counter |
+| `screenshots/08-mobile-saturday.png` | Phone width; Saturday hours stay together |
+| `screenshots/09-mobile-consent.png` | Phone width; consent question is on screen |
+
+## Public artifacts
+
+Source of truth for this pack is the pull request branch, not production.
+
+Repo: https://github.com/arults/as-posted
+
+Pull request: https://github.com/arults/as-posted/pull/1
+
+Branch: `cursor/glance-board-8342`
+
+| Artifact | In the repo | On production today |
+|---|---|---|
+| Page | `site/index.html` | https://asposted.vercel.app/ still serves the pre-PR page (no board on the page; Saturday line is still "10-16") |
+| Counter board | `site/boards/counter.json` | https://asposted.vercel.app/boards/counter.json is the old "10-16" / "10-18" board |
+| Hire board | `site/boards/hire.json` | https://asposted.vercel.app/boards/hire.json |
+| Manifest | `site/agent-manifest.json` | https://asposted.vercel.app/agent-manifest.json |
+| Counter network | `site/counter.network.json` | https://asposted.vercel.app/counter.network.json |
+| Hire network | `site/hire.network.json` | https://asposted.vercel.app/hire.network.json |
+| Peer map | `site/links.json` | https://asposted.vercel.app/links.json |
+| Runtime | `site/runtime/runtime.mjs` | https://asposted.vercel.app/runtime/runtime.mjs |
+| Silent demo | `site/demo.mp4` | https://asposted.vercel.app/demo.mp4 is the older clip |
+
+Production was last deployed as a single production deployment. It does not update when this pull request is pushed. Merge is waiting on Arul. This pack must not be described as what https://asposted.vercel.app/ shows today.
+
+A preview URL, if one was created without promoting production, is recorded at the bottom of this file.
+
+## Honesty limits to keep in any later filing
+
+- Sample shop, not a live hire desk.
+- No required API key. The optional key stays in the browser.
+- No live inventory. Sizes and hours are posted sentences, not a stock system.
+- Both desks are on one origin. Cross-origin peer load fails closed and is not enabled on the live site.
+- No public MCP facade.
+- The project has not been submitted.
+
+## Tests
+
+`npm test` — 25 tests. GitHub Actions workflow `.github/workflows/test.yml` runs that command on pull requests and on pushes to `main`.
+
+## Preview
+
+Not created yet. Production was not redeployed.
