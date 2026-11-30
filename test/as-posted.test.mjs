@@ -62,10 +62,13 @@ function runtime(opts = {}) {
 const counterBoard = await readSite("boards/counter.json");
 const hireBoard = await readSite("boards/hire.json");
 
+const SATURDAY = "Saturday we are open 10am\u20134pm.";
+const WEEKDAYS = "Weekdays we are open 10am\u20136pm.";
+
 test("cite gate allows an exact board line", () => {
-  const cited = citeBoard("Saturday we are open 10-16.", counterBoard);
+  const cited = citeBoard(SATURDAY, counterBoard);
   assert.equal(cited.ok, true);
-  assert.equal(cited.result, "Saturday we are open 10-16.");
+  assert.equal(cited.result, SATURDAY);
 });
 
 test("cite gate refuses a paraphrase", () => {
@@ -75,7 +78,7 @@ test("cite gate refuses a paraphrase", () => {
 });
 
 test("cite gate refuses an invented sentence", () => {
-  const cited = citeBoard("Sunday we are open 10-16.", counterBoard);
+  const cited = citeBoard("Sunday we are open 10am\u20134pm.", counterBoard);
   assert.equal(cited.ok, false);
   assert.equal(cited.result, NOT_POSTED);
 });
@@ -89,7 +92,7 @@ test("cite gate allows the fixed Not posted refusal", () => {
 test("matcher returns the Saturday line", () => {
   const picked = pickLine("Are you open Saturday?", counterBoard);
   assert.equal(picked.ok, true);
-  assert.equal(picked.result, "Saturday we are open 10-16.");
+  assert.equal(picked.result, SATURDAY);
 });
 
 test("matcher returns Not posted for Sunday", () => {
@@ -180,7 +183,7 @@ test("the counter answers Saturday from its own board, with no peer hop", async 
     },
   });
   assert.equal(outcome.ok, true);
-  assert.equal(outcome.result, "Saturday we are open 10-16.");
+  assert.equal(outcome.result, SATURDAY);
   assert.equal(outcome.desk, "counter");
   assert.deepEqual(outcome.hops, []);
 });
@@ -295,6 +298,16 @@ test("execution limits fail closed", async () => {
   assert.equal(outcome.ok, false);
   assert.equal(outcome.result, NOT_POSTED);
   assert.match(outcome.error || "", /too many steps/);
+});
+
+test("counter hours read as times of day and the page shows the board", async () => {
+  assert.equal(counterBoard.lines[0], WEEKDAYS);
+  assert.equal(counterBoard.lines[1], SATURDAY);
+  assert.equal(counterBoard.lines.some((line) => /\d-\d/.test(line)), false);
+  const html = await readFile(path.join(site, "index.html"), "utf8");
+  assert.match(html, /id="board"/);
+  assert.match(html, /id="board-lines"/);
+  assert.match(html, /Counter board/);
 });
 
 test("site files are reachable as local URLs for the static bundle", async () => {
