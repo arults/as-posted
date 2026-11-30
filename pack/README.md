@@ -91,22 +91,30 @@ A preview URL, if one was created without promoting production, is recorded at t
 
 ## Preview
 
-https://asposted-8so989hib-eden-0d67.vercel.app/
+https://asposted-dc267vhmz-eden-0d67.vercel.app/
 
-This is a preview deployment of the site files on this branch. It was not promoted. `target` is empty and it has no production alias, so https://asposted.vercel.app/ is unchanged. The preview is marked `noindex`.
+This is a preview deployment of the site files on this branch. It was not promoted. `target` is empty and it has no production alias, so https://asposted.vercel.app/ is unchanged. The preview sends `x-robots-tag: noindex`.
 
-Checked on that URL: the Counter board is on the page, Saturday reads "10am–4pm", Sunday is Not posted with no line marked, the hire consent says "Load the Hire desk network? It may only say a line from its board.", size 42 is posted, and size 39 is Not posted.
+An earlier preview, https://asposted-8so989hib-eden-0d67.vercel.app/, is the one the official checker rejected. Use the URL above.
+
+Checked on the new URL: the Counter board is on the page, Saturday reads "10am–4pm", Sunday is Not posted with no line marked, the hire consent is readable, size 42 is posted, and size 39 is Not posted.
+
+The official checker `skills/agentify-website/scripts/check_partner.mjs` from cognizant-ai-labs/agentic-web at `90d561d6185d3b5625f9d8055da4d259074af745` exits 0 for both:
+
+- `https://asposted-dc267vhmz-eden-0d67.vercel.app/counter`
+- `https://asposted-dc267vhmz-eden-0d67.vercel.app/hire`
 
 | Artifact | Preview |
 |---|---|
-| Page | https://asposted-8so989hib-eden-0d67.vercel.app/ |
-| Counter board | https://asposted-8so989hib-eden-0d67.vercel.app/boards/counter.json |
-| Hire board | https://asposted-8so989hib-eden-0d67.vercel.app/boards/hire.json |
-| Manifest | https://asposted-8so989hib-eden-0d67.vercel.app/agent-manifest.json |
-| Counter network | https://asposted-8so989hib-eden-0d67.vercel.app/counter.network.json |
-| Hire network | https://asposted-8so989hib-eden-0d67.vercel.app/hire.network.json |
-| Peer map | https://asposted-8so989hib-eden-0d67.vercel.app/links.json |
-| Runtime | https://asposted-8so989hib-eden-0d67.vercel.app/runtime/runtime.mjs |
-| Silent demo | https://asposted-8so989hib-eden-0d67.vercel.app/demo.mp4 |
+| Page | https://asposted-dc267vhmz-eden-0d67.vercel.app/ |
+| Counter board | https://asposted-dc267vhmz-eden-0d67.vercel.app/boards/counter.json |
+| Hire board | https://asposted-dc267vhmz-eden-0d67.vercel.app/boards/hire.json |
+| Manifest | https://asposted-dc267vhmz-eden-0d67.vercel.app/agent-manifest.json |
+| Counter network | https://asposted-dc267vhmz-eden-0d67.vercel.app/counter.network.json |
+| Hire network | https://asposted-dc267vhmz-eden-0d67.vercel.app/hire.network.json |
+| Peer map | https://asposted-dc267vhmz-eden-0d67.vercel.app/links.json |
+| Runtime | https://asposted-dc267vhmz-eden-0d67.vercel.app/runtime/runtime.mjs |
+| Action bridge | https://asposted-dc267vhmz-eden-0d67.vercel.app/action-bridge.html |
+| Silent demo | https://asposted-dc267vhmz-eden-0d67.vercel.app/demo.mp4 |
 
-Deployment id: `dpl_G3r4pi5uLkB1GJmeVmQyZV7LR12b`.
+Deployment id: `dpl_Ckur7aonVz9m2Nm2SJodPerpLBXB`.

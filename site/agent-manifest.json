@@ -105,6 +105,7 @@
   "actions": {
     "version": 1,
     "module": "./runtime/site-actions.js",
+    "bridge": "./action-bridge.html",
     "agentTools": ["read_board"]
   }
 }

@@ -130,14 +130,29 @@ function requestConsent(request) {
   });
 }
 
+function visitorRouter() {
+  const url = document.getElementById("byok-url").value.trim();
+  const model = document.getElementById("byok-model").value.trim();
+  const key = document.getElementById("byok-key").value;
+  if (!url && !model && !key) return { kind: "local-board-reader" };
+  if (!url || !model || !key) return { incomplete: true };
+  return { kind: "visitor-router", url, model, key };
+}
+
 async function ask(question) {
   const text = String(question || "").trim();
   if (!text) return;
+  const router = visitorRouter();
+  if (router.incomplete) {
+    show("Add all three.", "The router, the model, and the key, or leave them all empty.", "idle", null);
+    return;
+  }
   hideConsent();
   show("…", "Reading the published board.", "idle", null);
   const outcome = await runtime.ask({
     question: text,
     networkName: currentDesk,
+    router,
     onConsentNeeded: requestConsent,
   });
   if (outcome.desk && outcome.desk !== currentDesk && outcome.result !== CANT_SEE) {

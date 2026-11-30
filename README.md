@@ -4,7 +4,7 @@ If it isn't on the board, this desk may not say it.
 
 A visitor asks the desk a question. The page shows that desk's published board. The in-browser runtime may only return an exact sentence from it, or **Not posted.** A question for the other desk is refused until the visitor approves loading that desk's published agent network.
 
-This is a sample shop (Loft Hire), not a live hire desk. The default reader uses no API key. A visitor may optionally bring their own model; the cite gate still refuses any sentence that is not on the board.
+This is a sample shop (Loft Hire), not a live hire desk. The default reader uses no API key. A visitor may optionally bring their own model. The key stays in the browser and is sent only to the router they name. The cite gate still refuses any sentence that is not on the board.
 
 ## Public site
 
@@ -33,7 +33,7 @@ Honesty about this slice: both desks are on one origin. Cross-origin peer load i
 npm test
 ```
 
-25 tests, including the cite gate, Sunday as Not posted, hire-desk consent, exact-name peer resolution, and that visitor keys are not sent to a peer fetch. GitHub Actions runs the same command on pull requests and on pushes to `main`.
+28 tests, including the cite gate, Sunday as Not posted, hire-desk consent, the official network validator, a visitor's own model, and that visitor keys are not sent to a peer fetch. GitHub Actions runs the same command on pull requests and on pushes to `main`.
 
 ## License
 

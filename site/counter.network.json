@@ -2,6 +2,9 @@
   "metadata": {
     "description": "Loft Hire counter. Answers only with an exact line from the published counter board, or Not posted. For hire gear and sizes, it asks to load the hire desk network."
   },
+  "link_labels": {
+    "/hire": "Hire desk"
+  },
   "tools": [
     {
       "name": "counter_desk",
@@ -18,8 +21,8 @@
           "required": ["request"]
         }
       },
-      "instructions": "You speak for the Loft Hire counter. You may only answer with an exact line from the published counter board, or say Not posted. If the question is about hire gear or sizes, call the hire network. Never invent a sentence. Never use a hire-board line unless the visitor has approved loading that network.",
-      "tools": ["read_board", "hire"]
+      "instructions": "You speak for the Loft Hire counter. You may only answer with an exact line from the published counter board, or say Not posted. If the question is about hire gear or sizes, ask the Hire desk. Never invent a sentence. Never use a hire-board line unless the visitor has approved loading that network.",
+      "tools": ["/hire"]
     }
   ]
 }
