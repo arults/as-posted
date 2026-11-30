@@ -6,7 +6,7 @@ This folder is a draft for a later Open Agentic Web Challenge filing. Nothing he
 
 ## Hard blocker
 
-The official rules require a public YouTube video of the entrant explaining the project. That video has not been made. It has to be the entrant, not an AI-generated or scripted stand-in. This pack does not include an explanation video, a script, or a shot list for one. Filing is blocked until that recording exists.
+The official rules require a public YouTube video of the entrant explaining the project. That video has not been made. The official YouTube video of Arul explaining the project is still missing. It has to be Arul, not an AI-generated or scripted stand-in. This pack does not include an explanation video, a script, a shot list, or a YouTube URL. Filing is blocked until that recording exists.
 
 The clip in `site/demo.mp4` is a silent product-use recording. It is not the official explanation video.
 
@@ -87,7 +87,7 @@ A preview URL, if one was created without promoting production, is recorded at t
 
 ## Tests
 
-`npm test` — 25 tests. GitHub Actions workflow `.github/workflows/test.yml` runs that command on pull requests and on pushes to `main`.
+`npm test` — 28 tests. The test file has 28 `test()` calls. CI run 46351065848 is `1..28`, `# tests 28`, `# pass 28`. GitHub Actions workflow `.github/workflows/test.yml` runs that command on pull requests and on pushes to `main`.
 
 ## Preview
 
@@ -104,6 +104,8 @@ The official checker `skills/agentify-website/scripts/check_partner.mjs` from co
 - `https://asposted-dc267vhmz-eden-0d67.vercel.app/counter`
 - `https://asposted-dc267vhmz-eden-0d67.vercel.app/hire`
 
+That pass is not Stage One certification. The official Stage One / submission validation script is still unpublished. A later pass on 1 Dec 2026, 07:43 Asia/Hong_Kong reconfirmed exit 0 on both `/counter` and `/hire` of the current preview, using a `check_partner.mjs` identical to official repo `1bf8022e00ad86284caf13094799be49f0708112` (the script blob is unchanged since `90d561d`).
+
 | Artifact | Preview |
 |---|---|
 | Page | https://asposted-dc267vhmz-eden-0d67.vercel.app/ |
@@ -118,3 +120,15 @@ The official checker `skills/agentify-website/scripts/check_partner.mjs` from co
 | Silent demo | https://asposted-dc267vhmz-eden-0d67.vercel.app/demo.mp4 |
 
 Deployment id: `dpl_Ckur7aonVz9m2Nm2SJodPerpLBXB`.
+
+The PR demo URL is this noindex preview, not production.
+
+## On file
+
+No idea-lock time is on file.
+
+The first commit on main is `e9159dd08d06fdb205d3c3931ba9045186f1cf0a`. Its author date is 2026-11-29T18:16:59Z, which is 30 Nov 2026, 02:16:59 Asia/Hong_Kong. The GitHub repository `created_at` is 2026-11-29T18:17:01Z, which is 30 Nov 2026, 02:17:01 Asia/Hong_Kong.
+
+The first public URL on file is production https://asposted.vercel.app/, deployment `dpl_6w1HHW6F7pJnFr8CPfHp4nd1Rzno`, also aliased at https://asposted-eden-0d67.vercel.app/. That is from the STATUS packed 30 Nov 2026, about 02:19 AM Asia/Hong_Kong. The first HTTP 200 clock time is not recorded.
+
+Talks/usage: none on file.
