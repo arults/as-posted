@@ -31,13 +31,18 @@
         <button type="submit" class="chip ask">Ask</button>
       </form>
 
-      <section class="stage" id="stage" data-tone="idle" aria-live="polite">
-        <p class="hero" id="hero">Ask the desk.</p>
-        <p class="line" id="line">Answers are exact lines from the published board.</p>
+      <section class="stage" id="stage" data-tone="idle" tabindex="-1" aria-live="polite" aria-atomic="true">
+        <p class="hero" id="hero">Only what's posted.</p>
+        <p class="line" id="line">Try Open Saturday? Sunday is not on the board.</p>
+      </section>
+
+      <section class="board" id="board" aria-label="Published board">
+        <p class="board-kicker" id="board-kicker">Counter board</p>
+        <ul id="board-lines"></ul>
       </section>
 
       <div class="consent" id="consent" hidden>
-        <p id="consent-text">Load the Hire desk's published network?</p>
+        <p id="consent-text">Load the Hire desk network? It may only say a line from its board.</p>
         <div class="row">
           <button type="button" class="chip solid" id="consent-yes">Load hire desk</button>
           <button type="button" class="text" id="consent-no">Don't load</button>
@@ -57,8 +62,9 @@
 
       <form class="byok" id="byok" hidden>
         <p class="byok-note">
-          Optional. The key stays in this browser and is sent only to the router you name, never to a peer site.
-          This first slice still gates every answer through the published board. Leave this closed to use the free board reader.
+          Optional. Fill in the router, the model, and the key, or leave them all empty.
+          The key stays in this browser and is sent only to that router, never to another desk.
+          The desk still shows only an exact line from the board, or Not posted.
         </p>
         <label>Router URL <input id="byok-url" type="url" placeholder="https://openrouter.ai/api/v1" /></label>
         <label>Model <input id="byok-model" type="text" placeholder="Model name" /></label>

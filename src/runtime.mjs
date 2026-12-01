@@ -41,6 +41,62 @@ async function getJson(fetchImpl, url, { headers } = {}) {
   return response.json();
 }
 
+function peerFromRef(ref, here) {
+  if (typeof ref !== "string" || !ref || ref === here) return null;
+  if (ref.startsWith("http://") || ref.startsWith("https://") || ref.startsWith("/")) {
+    let path = "";
+    try {
+      path = ref.startsWith("/") ? ref : new URL(ref).pathname;
+    } catch {
+      return null;
+    }
+    const peerName = path.replace(/\/+$/, "").split("/").filter(Boolean).pop();
+    if (!peerName || peerName === here) return null;
+    return { name: peerName, url: ref };
+  }
+  return { name: ref, url: null };
+}
+
+function firstLine(text) {
+  return String(text || "").trim().split("\n")[0].trim().replace(/^["']|["']$/g, "");
+}
+
+async function proposeWithRouter(fetchImpl, router, question, board) {
+  const endpoint = `${String(router.url || "").replace(/\/$/, "")}/chat/completions`;
+  const lines = board.lines.map((line) => `- ${line}`).join("\n");
+  let response;
+  try {
+    response = await fetchImpl(endpoint, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        authorization: `Bearer ${router.key}`,
+      },
+      body: JSON.stringify({
+        model: router.model,
+        temperature: 0,
+        messages: [
+          {
+            role: "system",
+            content: `Reply with one exact line from this board, or Not posted.\n${lines}`,
+          },
+          { role: "user", content: question },
+        ],
+      }),
+    });
+  } catch {
+    return { ok: false, error: "The model could not be reached." };
+  }
+  if (!response.ok) return { ok: false, error: "The model did not answer." };
+  let data;
+  try {
+    data = await response.json();
+  } catch {
+    return { ok: false, error: "The model did not answer." };
+  }
+  return { ok: true, text: firstLine(data?.choices?.[0]?.message?.content) };
+}
+
 function sameOrigin(a, b) {
   try {
     return new URL(a).origin === new URL(b).origin;
@@ -176,28 +232,29 @@ export function createRuntime({
         boards[name] = board;
       }
 
-      // If this network can call a named peer, and the question belongs there, ask to load it.
-      // Classification may use a peer's published topics, but must not return a peer line before consent.
-      const symbolicPeers = toolRefs.filter((ref) => typeof ref === "string" && ref !== "read_board" && !ref.startsWith("http") && ref !== name);
-      if (symbolicPeers.length) {
+      // A peer is another published network. The official runtime names it by URL
+      // (such as /hire). A bare name is accepted too. The visitor must agree first.
+      const peers = toolRefs.map((ref) => peerFromRef(ref, name)).filter(Boolean);
+      if (peers.length) {
         const desks = [
           { desk: name, topics: board.topics || [], lines: board.lines || [] },
         ];
-        for (const peer of symbolicPeers) {
-          const entry = getNetworkEntry(networkManifest, peer) || getNetworkEntry(manifest, peer);
+        for (const peer of peers) {
+          const entry = getNetworkEntry(networkManifest, peer.name) || getNetworkEntry(manifest, peer.name);
           desks.push({
-            desk: peer,
+            desk: peer.name,
             topics: entry?.topics || [],
             lines: [],
           });
         }
         const classification = classifyDesk(question, desks);
-        const peerName = symbolicPeers.find((peer) => peer === classification.desk);
+        const peer = peers.find((item) => item.name === classification.desk);
+        const peerName = peer?.name;
         if (peerName && peerName !== name) {
           if (state.peerHops >= bound.maxPeerHops) {
             return { ok: false, result: CANT_SEE, error: "Too many peer hops." };
           }
-          const boundUrl = resolveNamedPeer(links, name, peerName) || `/${peerName}`;
+          const boundUrl = peer.url || resolveNamedPeer(links, name, peerName) || `/${peerName}`;
           const peerUrl = resolveAgainstBase(atBase, boundUrl);
           let granted = consent;
           if (!granted?.approved || (granted.network && granted.network !== peerName)) {
@@ -223,7 +280,7 @@ export function createRuntime({
           }
           state.peerHops += 1;
           state.hops.push(peerName);
-          const peer = await loadPeer({
+          const loadedPeer = await loadPeer({
             peerUrl,
             consent: { ...granted, network: peerName },
             callerOrigin,
@@ -231,11 +288,34 @@ export function createRuntime({
             peerPolicy: manifest.peerPolicy,
             keyHeaders: router?.key ? { Authorization: "redacted" } : undefined,
           });
-          if (!peer.ok) {
-            return { ok: false, result: CANT_SEE, reason: peer.reason, error: peer.error, desk: name };
+          if (!loadedPeer.ok) {
+            return { ok: false, result: CANT_SEE, reason: loadedPeer.reason, error: loadedPeer.error, desk: name };
           }
-          return runNetwork(peer.name, peer.siteBase, boards, depth + 1);
+          return runNetwork(loadedPeer.name, loadedPeer.siteBase, boards, depth + 1);
         }
+      }
+
+      if (router?.kind === "visitor-router") {
+        const proposed = await proposeWithRouter(fetchImpl, router, question, board);
+        if (!proposed.ok) {
+          return {
+            ok: false,
+            result: NOT_POSTED,
+            error: proposed.error,
+            desk: name,
+            board: board.title || name,
+            router: "visitor-router",
+          };
+        }
+        const cited = citeBoard(proposed.text, board);
+        return {
+          ok: cited.ok,
+          result: cited.result,
+          reason: cited.reason || "not-on-board",
+          desk: name,
+          board: board.title || name,
+          router: "visitor-router",
+        };
       }
 
       const picked = pickLine(question, board);

@@ -20,6 +20,8 @@ import {
   validateNetworkDefinition,
 } from "../src/manifest.mjs";
 import { createRuntime } from "../src/runtime.mjs";
+import { validate_network } from "./official/validation.gen.mjs";
+import { registerActions } from "../site/runtime/site-actions.js";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const site = path.join(root, "site");
@@ -62,10 +64,13 @@ function runtime(opts = {}) {
 const counterBoard = await readSite("boards/counter.json");
 const hireBoard = await readSite("boards/hire.json");
 
+const SATURDAY = "Saturday we are open 10am\u20134pm.";
+const WEEKDAYS = "Weekdays we are open 10am\u20136pm.";
+
 test("cite gate allows an exact board line", () => {
-  const cited = citeBoard("Saturday we are open 10-16.", counterBoard);
+  const cited = citeBoard(SATURDAY, counterBoard);
   assert.equal(cited.ok, true);
-  assert.equal(cited.result, "Saturday we are open 10-16.");
+  assert.equal(cited.result, SATURDAY);
 });
 
 test("cite gate refuses a paraphrase", () => {
@@ -75,7 +80,7 @@ test("cite gate refuses a paraphrase", () => {
 });
 
 test("cite gate refuses an invented sentence", () => {
-  const cited = citeBoard("Sunday we are open 10-16.", counterBoard);
+  const cited = citeBoard("Sunday we are open 10am\u20134pm.", counterBoard);
   assert.equal(cited.ok, false);
   assert.equal(cited.result, NOT_POSTED);
 });
@@ -89,7 +94,7 @@ test("cite gate allows the fixed Not posted refusal", () => {
 test("matcher returns the Saturday line", () => {
   const picked = pickLine("Are you open Saturday?", counterBoard);
   assert.equal(picked.ok, true);
-  assert.equal(picked.result, "Saturday we are open 10-16.");
+  assert.equal(picked.result, SATURDAY);
 });
 
 test("matcher returns Not posted for Sunday", () => {
@@ -180,7 +185,7 @@ test("the counter answers Saturday from its own board, with no peer hop", async 
     },
   });
   assert.equal(outcome.ok, true);
-  assert.equal(outcome.result, "Saturday we are open 10-16.");
+  assert.equal(outcome.result, SATURDAY);
   assert.equal(outcome.desk, "counter");
   assert.deepEqual(outcome.hops, []);
 });
@@ -295,6 +300,108 @@ test("execution limits fail closed", async () => {
   assert.equal(outcome.ok, false);
   assert.equal(outcome.result, NOT_POSTED);
   assert.match(outcome.error || "", /too many steps/);
+});
+
+test("counter hours read as times of day and the page shows the board", async () => {
+  assert.equal(counterBoard.lines[0], WEEKDAYS);
+  assert.equal(counterBoard.lines[1], SATURDAY);
+  assert.equal(counterBoard.lines.some((line) => /\d-\d/.test(line)), false);
+  const html = await readFile(path.join(site, "index.html"), "utf8");
+  assert.match(html, /id="board"/);
+  assert.match(html, /id="board-lines"/);
+  assert.match(html, /Counter board/);
+});
+
+// Pinned to cognizant-ai-labs/agentic-web 90d561d6185d3b5625f9d8055da4d259074af745.
+test("official validateNetwork accepts both published networks", async () => {
+  const manifest = await readSite("agent-manifest.json");
+  assert.equal(manifest.actions.version, 1);
+  assert.equal(manifest.actions.bridge, "./action-bridge.html");
+  assert.deepEqual(manifest.actions.agentTools, ["read_board"]);
+  for (const file of ["counter.network.json", "hire.network.json"]) {
+    const errors = validate_network(await readSite(file));
+    assert.deepEqual(errors, [], errors.join("\n"));
+  }
+  const bridge = await readFile(path.join(site, "action-bridge.html"), "utf8");
+  assert.match(bridge, /<script\b[^>]*type=["']module["'][^>]*src=["'][^"']+["']/i);
+  const script = bridge.match(/src=["']([^"']+)["']/i)[1];
+  await readFile(path.join(site, script), "utf8");
+  const registered = [];
+  await registerActions({ register: (definition) => registered.push(definition) });
+  assert.equal(registered.length, 1);
+  assert.equal(registered[0].name, "read_board");
+  assert.equal(registered[0].effect, "read");
+  assert.deepEqual(registered[0].callerOrigins, ["*"]);
+});
+
+test("a visitor router is cited and its key stays off the board fetch", async () => {
+  const seen = [];
+  const inner = fileFetch("https://asposted.example/");
+  const fetchImpl = async (url, init = {}) => {
+    seen.push({ url: String(url), headers: init.headers || {} });
+    if (String(url).startsWith("https://router.example/")) {
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: SATURDAY } }] }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }
+    return inner(url, init);
+  };
+  const outcome = await createRuntime({ siteBase: "https://asposted.example/", fetchImpl }).ask({
+    question: "Are you open Saturday?",
+    networkName: "counter",
+    router: {
+      kind: "visitor-router",
+      url: "https://router.example/v1",
+      model: "example-model",
+      key: "secret-visitor-key",
+    },
+  });
+  assert.equal(outcome.ok, true);
+  assert.equal(outcome.result, SATURDAY);
+  assert.equal(outcome.router, "visitor-router");
+  const routerCalls = seen.filter((call) => call.url.startsWith("https://router.example/"));
+  assert.equal(routerCalls.length, 1);
+  assert.equal(routerCalls[0].url, "https://router.example/v1/chat/completions");
+  assert.equal(routerCalls[0].headers.authorization, "Bearer secret-visitor-key");
+  for (const call of seen) {
+    if (call.url.startsWith("https://router.example/")) continue;
+    assert.equal(Object.values(call.headers).join(" ").includes("secret-visitor-key"), false);
+  }
+});
+
+test("a visitor router paraphrase is Not posted", async () => {
+  const fetchImpl = async (url, init = {}) => {
+    if (String(url).startsWith("https://router.example/")) {
+      return new Response(
+        JSON.stringify({ choices: [{ message: { content: "We are open on Saturday until 4." } }] }),
+        { status: 200, headers: { "content-type": "application/json" } }
+      );
+    }
+    return fileFetch("https://asposted.example/")(url, init);
+  };
+  const outcome = await createRuntime({ siteBase: "https://asposted.example/", fetchImpl }).ask({
+    question: "Are you open Saturday?",
+    networkName: "counter",
+    router: { kind: "visitor-router", url: "https://router.example/v1", model: "example-model", key: "secret-visitor-key" },
+  });
+  assert.equal(outcome.ok, false);
+  assert.equal(outcome.result, NOT_POSTED);
+});
+
+test("a first visit names one posted example and one Not posted example", async () => {
+  const html = await readFile(path.join(site, "index.html"), "utf8");
+  const app = await readFile(path.join(site, "app.mjs"), "utf8");
+  const css = await readFile(path.join(site, "styles.css"), "utf8");
+  assert.match(html, /Only what's posted\./);
+  assert.match(html, /Try Open Saturday\? Sunday is not on the board\./);
+  assert.match(html, /id="stage"[^>]*tabindex="-1"/);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /aria-atomic="true"/);
+  assert.match(app, /focusAnswer/);
+  assert.match(app, /stage\.focus/);
+  assert.match(css, /a:focus-visible/);
+  assert.match(css, /#stage:focus/);
 });
 
 test("site files are reachable as local URLs for the static bundle", async () => {
