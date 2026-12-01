@@ -389,6 +389,21 @@ test("a visitor router paraphrase is Not posted", async () => {
   assert.equal(outcome.result, NOT_POSTED);
 });
 
+test("a first visit names one posted example and one Not posted example", async () => {
+  const html = await readFile(path.join(site, "index.html"), "utf8");
+  const app = await readFile(path.join(site, "app.mjs"), "utf8");
+  const css = await readFile(path.join(site, "styles.css"), "utf8");
+  assert.match(html, /Only what's posted\./);
+  assert.match(html, /Try Open Saturday\? Sunday is not on the board\./);
+  assert.match(html, /id="stage"[^>]*tabindex="-1"/);
+  assert.match(html, /aria-live="polite"/);
+  assert.match(html, /aria-atomic="true"/);
+  assert.match(app, /focusAnswer/);
+  assert.match(app, /stage\.focus/);
+  assert.match(css, /a:focus-visible/);
+  assert.match(css, /#stage:focus/);
+});
+
 test("site files are reachable as local URLs for the static bundle", async () => {
   const manifestUrl = pathToFileURL(path.join(site, "agent-manifest.json")).href;
   assert.match(manifestUrl, /agent-manifest\.json$/);

@@ -49,6 +49,10 @@ Taken from this branch, desktop 1280×800 unless noted.
 | `screenshots/07-declined.png` | "Don't load" stays on the counter |
 | `screenshots/08-mobile-saturday.png` | Phone width; Saturday hours stay together |
 | `screenshots/09-mobile-consent.png` | Phone width; consent question is on screen |
+| `screenshots/before-phone-idle.png` | Phone, before this pass: the large line is "Ask the desk." |
+| `screenshots/before-phone-saturday.png` | Phone, before this pass: Saturday hours wrap onto two lines |
+| `screenshots/after-phone-idle.png` | Phone, after: "Only what's posted." and the Saturday and Sunday examples |
+| `screenshots/after-phone-saturday.png` | Phone, after: Saturday hours on one line, answer focused |
 
 ## Public artifacts
 
@@ -87,39 +91,45 @@ A preview URL, if one was created without promoting production, is recorded at t
 
 ## Tests
 
-`npm test` — 28 tests. The test file has 28 `test()` calls. CI run 46351065848 is `1..28`, `# tests 28`, `# pass 28`. GitHub Actions workflow `.github/workflows/test.yml` runs that command on pull requests and on pushes to `main`.
+`npm test` — 29 tests. The earlier CI run 46351065848 was `1..28`, `# tests 28`, `# pass 28`. This pass adds one test for the first-visit line, the answer focus, and the focus ring. GitHub Actions workflow `.github/workflows/test.yml` runs that command on pull requests and on pushes to `main`.
+
+## What changed on this pass
+
+A first visit was hard to read in one look. Three small page changes, with the board rule, cite gate, hire consent, peer policy, and key handling left as they were:
+
+- The large first line is "Only what's posted." The line under it names Open Saturday? and says Sunday is not on the board.
+- On a phone, the Saturday sentence stays on one line. There is no horizontal scroll, and the answer and the board stay on the screen.
+- The answer can take keyboard focus, with a visible gold ring. Enter in an empty question field repeats the Saturday and Sunday hint. `aria-live` on the answer is still there.
 
 ## Preview
 
-https://asposted-dc267vhmz-eden-0d67.vercel.app/
+https://asposted-j7fxl3f04-eden-0d67.vercel.app/
 
-This is a preview deployment of the site files on this branch. It was not promoted. `target` is empty and it has no production alias, so https://asposted.vercel.app/ is unchanged. The preview sends `x-robots-tag: noindex`.
+This is the PR demo URL. It is a preview deployment of the site files on this branch. It was not promoted. `target` is empty and it has no production alias, so https://asposted.vercel.app/ is unchanged. The preview sends `x-robots-tag: noindex`.
 
-An earlier preview, https://asposted-8so989hib-eden-0d67.vercel.app/, is the one the official checker rejected. Use the URL above.
+An earlier preview, https://asposted-8so989hib-eden-0d67.vercel.app/, is the one the official checker first rejected. The previous passing preview was https://asposted-dc267vhmz-eden-0d67.vercel.app/. Use the URL above.
 
-Checked on the new URL: the Counter board is on the page, Saturday reads "10am–4pm", Sunday is Not posted with no line marked, the hire consent is readable, size 42 is posted, and size 39 is Not posted.
+The official checker `skills/agentify-website/scripts/check_partner.mjs` from cognizant-ai-labs/agentic-web at `90d561d6185d3b5625f9d8055da4d259074af745` exited 0 for both `/counter` and `/hire` of that previous preview. That pass is not Stage One certification. The official Stage One / submission validation script is still unpublished. A later pass on 1 Dec 2026, 07:43 Asia/Hong_Kong reconfirmed exit 0 on both `/counter` and `/hire` of that previous preview, using a `check_partner.mjs` identical to official repo `1bf8022e00ad86284caf13094799be49f0708112` (the script blob is unchanged since `90d561d`).
 
-The official checker `skills/agentify-website/scripts/check_partner.mjs` from cognizant-ai-labs/agentic-web at `90d561d6185d3b5625f9d8055da4d259074af745` exits 0 for both:
+On 1 Dec 2026, 12:15 Asia/Hong_Kong, the same `check_partner.mjs` (identical to `1bf8022e00ad86284caf13094799be49f0708112`) exited 0 for both:
 
-- `https://asposted-dc267vhmz-eden-0d67.vercel.app/counter`
-- `https://asposted-dc267vhmz-eden-0d67.vercel.app/hire`
-
-That pass is not Stage One certification. The official Stage One / submission validation script is still unpublished. A later pass on 1 Dec 2026, 07:43 Asia/Hong_Kong reconfirmed exit 0 on both `/counter` and `/hire` of the current preview, using a `check_partner.mjs` identical to official repo `1bf8022e00ad86284caf13094799be49f0708112` (the script blob is unchanged since `90d561d`).
+- `https://asposted-j7fxl3f04-eden-0d67.vercel.app/counter`
+- `https://asposted-j7fxl3f04-eden-0d67.vercel.app/hire`
 
 | Artifact | Preview |
 |---|---|
-| Page | https://asposted-dc267vhmz-eden-0d67.vercel.app/ |
-| Counter board | https://asposted-dc267vhmz-eden-0d67.vercel.app/boards/counter.json |
-| Hire board | https://asposted-dc267vhmz-eden-0d67.vercel.app/boards/hire.json |
-| Manifest | https://asposted-dc267vhmz-eden-0d67.vercel.app/agent-manifest.json |
-| Counter network | https://asposted-dc267vhmz-eden-0d67.vercel.app/counter.network.json |
-| Hire network | https://asposted-dc267vhmz-eden-0d67.vercel.app/hire.network.json |
-| Peer map | https://asposted-dc267vhmz-eden-0d67.vercel.app/links.json |
-| Runtime | https://asposted-dc267vhmz-eden-0d67.vercel.app/runtime/runtime.mjs |
-| Action bridge | https://asposted-dc267vhmz-eden-0d67.vercel.app/action-bridge.html |
-| Silent demo | https://asposted-dc267vhmz-eden-0d67.vercel.app/demo.mp4 |
+| Page | https://asposted-j7fxl3f04-eden-0d67.vercel.app/ |
+| Counter board | https://asposted-j7fxl3f04-eden-0d67.vercel.app/boards/counter.json |
+| Hire board | https://asposted-j7fxl3f04-eden-0d67.vercel.app/boards/hire.json |
+| Manifest | https://asposted-j7fxl3f04-eden-0d67.vercel.app/agent-manifest.json |
+| Counter network | https://asposted-j7fxl3f04-eden-0d67.vercel.app/counter.network.json |
+| Hire network | https://asposted-j7fxl3f04-eden-0d67.vercel.app/hire.network.json |
+| Peer map | https://asposted-j7fxl3f04-eden-0d67.vercel.app/links.json |
+| Runtime | https://asposted-j7fxl3f04-eden-0d67.vercel.app/runtime/runtime.mjs |
+| Action bridge | https://asposted-j7fxl3f04-eden-0d67.vercel.app/action-bridge.html |
+| Silent demo | https://asposted-j7fxl3f04-eden-0d67.vercel.app/demo.mp4 |
 
-Deployment id: `dpl_Ckur7aonVz9m2Nm2SJodPerpLBXB`.
+Deployment id: `dpl_J2XpzUrN8SFiZTgdyupBi2zmurTW`.
 
 The PR demo URL is this noindex preview, not production.
 

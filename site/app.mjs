@@ -56,8 +56,9 @@ function renderHero(text) {
 function fitHero() {
   const tone = stage.dataset.tone || "idle";
   const max = tone === "refused" ? 76 : tone === "posted" ? 48 : 36;
-  const oneLineFloor = tone === "refused" ? 28 : 30;
   const width = stage.clientWidth - 16;
+  const narrow = width < 520;
+  const oneLineFloor = narrow ? 16 : tone === "refused" ? 28 : 30;
   if (width < 40) return;
   hero.style.whiteSpace = "nowrap";
   let size = max;
@@ -68,10 +69,13 @@ function fitHero() {
   }
   if (hero.scrollWidth > width + 1) {
     hero.style.whiteSpace = "normal";
-    const wrapSize = width < 520 ? 26 : Math.min(max, 40);
+    const wrapSize = narrow ? 22 : Math.min(max, 40);
     hero.style.fontSize = `${wrapSize}px`;
   }
 }
+
+const IDLE_HERO = "Only what's posted.";
+const IDLE_LINE = "Try Open Saturday? Sunday is not on the board.";
 
 function show(result, detail, tone, hit) {
   renderHero(result);
@@ -79,6 +83,10 @@ function show(result, detail, tone, hit) {
   stage.dataset.tone = tone;
   fitHero();
   if (hit !== undefined) markBoard(hit);
+}
+
+function focusAnswer() {
+  stage.focus({ preventScroll: true });
 }
 
 function markBoard(hit) {
@@ -141,7 +149,11 @@ function visitorRouter() {
 
 async function ask(question) {
   const text = String(question || "").trim();
-  if (!text) return;
+  if (!text) {
+    show(IDLE_HERO, IDLE_LINE, "idle", null);
+    focusAnswer();
+    return;
+  }
   const router = visitorRouter();
   if (router.incomplete) {
     show("Add all three.", "The router, the model, and the key, or leave them all empty.", "idle", null);
@@ -160,28 +172,31 @@ async function ask(question) {
   }
   if (outcome.result === CANT_SEE) {
     show(CANT_SEE, "The other desk was not loaded.", "refused", null);
+    focusAnswer();
     return;
   }
   if (outcome.result === NOT_POSTED || !outcome.ok) {
     show(NOT_POSTED, "The board has no line for that.", "refused", null);
+    focusAnswer();
     return;
   }
   const from = outcome.desk === "hire" ? "Exact line from the Hire board." : "Exact line from the Counter board.";
   show(outcome.result, from, "posted", outcome.result);
+  focusAnswer();
 }
 
 document.getElementById("desk-counter").addEventListener("click", async () => {
   hideConsent();
   pendingHit = null;
   await setDesk("counter");
-  show("Ask the desk.", "You are at the Counter.", "idle", null);
+  show(IDLE_HERO, "You are at the Counter. Try Open Saturday?", "idle", null);
 });
 
 document.getElementById("desk-hire").addEventListener("click", async () => {
   hideConsent();
   pendingHit = null;
   await setDesk("hire");
-  show("Ask the desk.", "You are at the Hire desk.", "idle", null);
+  show(IDLE_HERO, "You are at the Hire desk. Try Size 42 harness? Size 39 is not posted.", "idle", null);
 });
 
 document.getElementById("consent-yes").addEventListener("click", () => {
